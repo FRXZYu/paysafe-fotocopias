@@ -26,6 +26,12 @@ header{position:relative;display:flex;align-items:center;gap:14px;padding:12px 1
 @keyframes pop{from{transform:scale(0)}}
 h1{margin:0;font-size:22px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--g),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
 .prog{margin-left:auto;display:flex;align-items:center;gap:8px}
+.sync{width:10px;height:10px;border-radius:50%;background:var(--bd);transition:.4s var(--sp);flex:0 0 auto}
+.sync.on{background:var(--g);box-shadow:0 0 0 4px rgba(111,154,43,.16)}
+.sync.busy{background:var(--c);animation:sp 1.1s ease-in-out infinite}
+.sync.off{background:var(--red);box-shadow:0 0 0 4px rgba(201,95,95,.16)}
+.sync.local{background:var(--mu)}
+@keyframes sp{50%{opacity:.35;transform:scale(.7)}}
 .dots{display:flex;gap:6px}
 .dots span{width:8px;height:8px;border-radius:4px;background:var(--bd);transition:all .6s var(--sp)}
 .dots span.on{width:28px;background:linear-gradient(90deg,var(--g),var(--c))}
@@ -144,7 +150,7 @@ h3{margin:22px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1px
 <header>
   <button class="burger" id="bg" aria-label="Menú" data-i="menu"></button>
   <span class="badge" id="bd" style="display:none">0</span>
-  <h1>PaySafe</h1>
+  <h1>PaySafe</h1><span class="sync" id="syn" role="status" aria-label="Estado de sincronización" title="Sincronización"></span>
   <div class="prog"><button class="back" id="bk" aria-label="Atrás" data-i="arrow_back" data-s="20"></button><div class="dots" id="dots"></div></div>
 </header>
 <div class="stage">
@@ -233,6 +239,8 @@ recs.forEach(r=>{if(r.price<1)r.price=Math.round(r.price*100);if(r.pd==null)r.pd
 const SB_URL=(window.SUPABASE_URL||'').trim(),SB_KEY=(window.SUPABASE_KEY||'').trim();
 const sb=(SB_URL&&SB_KEY&&window.supabase)?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}}):null;
 const online=!!sb;
+const SYN={on:'Sincronizado con la nube',busy:'Sincronizando…',off:'Sin conexión · datos en este dispositivo',local:'Modo local · sin nube'};
+function setSync(s){const e=$('#syn');if(!e)return;e.className='sync '+s;e.title=SYN[s]||'';e.setAttribute('aria-label',e.title)}
 const toRow=r=>({id:r.id,name:r.name,year:r.year,type:r.type,copies:r.copies,price:r.price,pd:r.pd,paid_at:r.paidAt||null});
 const fromRow=x=>({id:Number(x.id),name:x.name,year:x.year,type:x.type,copies:Number(x.copies),price:Number(x.price),pd:Number(x.pd)||0,paidAt:x.paid_at?Number(x.paid_at):null});
 let pendingDel=[],syncing=Promise.resolve();
@@ -244,18 +252,22 @@ async function push(){
   if(pendingDel.length){const {error}=await sb.from('records').delete().in('id',pendingDel);if(error)throw error;pendingDel=[]}
 }
 function save(){
-  syncing=syncing.then(push).catch(err=>{console.error(err);toast('⚠ No se pudo sincronizar con la nube')});
+  if(online)setSync('busy');
+  syncing=syncing.then(push).then(()=>setSync(online?'on':'local')).catch(err=>{console.error(err);setSync('off');toast('⚠ No se pudo sincronizar con la nube')});
   return syncing;
 }
 async function load(){
-  if(!online)return;
+  if(!online)return false;
   try{
     const {data,error}=await sb.from('records').select('*').order('id',{ascending:true});
     if(error)throw error;
     if(data&&data.length){recs=data.map(fromRow);cache()}
     else if(recs.length){await push()}
-  }catch(err){console.error(err);toast('⚠ Sin conexión · usando datos guardados en este dispositivo')}
+    setSync('on');return true;
+  }catch(err){console.error(err);setSync('off');toast('⚠ Sin conexión · usando datos guardados en este dispositivo');return false}
 }
+addEventListener('offline',()=>setSync('off'));
+addEventListener('online',()=>{if(online)load()});
 const m=n=>'$'+(n/100).toFixed(2),tot=r=>r.copies*r.price,owed=r=>tot(r)-r.pd,paid=r=>owed(r)<=0;
 const nk=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -414,7 +426,7 @@ $('#dn2').onclick=()=>$('#ab').scrollBy({top:$('#ab').clientHeight*.8,behavior:'
 $("#tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(!b)return;tab=b.dataset.tab;$(".tp").style.transform=`translateX(${["pend","paid","all"].indexOf(tab)*100}%)`;document.querySelectorAll(".tb").forEach(x=>x.classList.toggle("on",x===b));$("#ab").scrollTop=0;render(true)};
 $("#sq").oninput=e=>{fq=e.target.value;render()};sug($("#sq"),$("#sgq"),v=>{fq=v;render()});sug($("#nm"),$("#sgn"));
 
-(async()=>{if(online)await load();render();go(0)})();
+(async()=>{if(online)await load();else setSync('local');render();go(0)})();
 </script>
 </body>
 </html>
