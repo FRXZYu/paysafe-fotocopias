@@ -118,7 +118,6 @@ h3{margin:22px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1px
 .cf{position:fixed;z-index:70;width:10px;height:10px;border-radius:2px;pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 .noanim .item,.noanim .stat{animation:none;opacity:1;transform:none}
-.hint{margin:-8px 0 16px;color:var(--mu);font-size:14px}
 .btn.alt{background:var(--soft);color:var(--tx);box-shadow:none;margin-top:10px}
 .num{caret-color:var(--c);outline:0}
 .af .acts{margin-top:10px}
@@ -154,7 +153,7 @@ h3{margin:22px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:1px
       <div class="ico stg" style="--i:0" data-i="person" data-s="30"></div>
       <h2 class="q stg" style="--i:1">Pedido de</h2>
       
-      <p class="hint stg" id="hint" style="--i:2">Registra aquí cada pedido de la fotocopiadora. Las cuentas están en el menú ☰.</p><div class="stg" style="--i:3"><input id="nm" placeholder="Nombre y apellido" autocomplete="off" autocapitalize="words"><div class="sg" id="sgn"></div></div>
+      <div class="stg" style="--i:3"><input id="nm" placeholder="Nombre y apellido" autocomplete="off" autocapitalize="words"><div class="sg" id="sgn"></div></div>
       <button class="btn stg" style="--i:4" data-next="name"><span>Continuar</span><i data-i="arrow_forward" data-s="20"></i></button>
     </section>
     <section class="scr">
@@ -327,7 +326,7 @@ let fq="",fy="",ft="";
 const filt=r=>nk(r.name).includes(nk(fq))&&(!fy||r.year==fy)&&(!ft||r.type==ft);
 function render(a){
  const nb=new Set(recs.filter(r=>!paid(r)).map(r=>nk(r.name))).size,bd=$("#bd");bd.style.display=nb?"grid":"none";bd.textContent=nb;
- $("#hint").style.display=recs.length?"none":"block";
+ 
  renderTabs(recs.filter(filt),a)}
 function payFor(k,a){let l=a,u=0;recs.filter(r=>nk(r.name)==k&&owed(r)>0).forEach(r=>{const z=Math.min(l,owed(r));r.pd+=z;l-=z;u+=z;if(!owed(r))r.paidAt=Date.now()});save();render();return u}
 $("#sd").onclick=async e=>{const g=s=>e.target.closest(s),p=g("[data-p]"),x=g("[data-x]"),ed=g("[data-e]"),ca=g("[data-ca]"),ab=g("[data-ab]");
